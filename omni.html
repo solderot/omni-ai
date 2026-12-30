@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -7,274 +7,259 @@
 <link rel="icon" href="icon.png">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  html, body {
-    height: 100%;
-    background: #0b0713;
-  }
+  html, body { height: 100%; background: #0b0713; }
   body {
-    font-family: Arial, sans-serif;
-    color: #fff;
-    height: 100dvh;
-    display: flex;
-    flex-direction: row;
-    overflow: hidden;
+    font-family: Arial, sans-serif; color: #fff;
+    height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+    background: radial-gradient(circle at 50% 0%, #1a1030 0%, #0b0713 60%);
   }
-  .sidebar {
-    width: 220px;
-    background: #08050f;
-    padding: 15px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    overflow-y: auto;
-    border-right: 1px solid #1a1328;
-    transition: transform 0.25s ease;
-    z-index: 10;
+  .snow {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.22;
+    background-image: radial-gradient(2px 2px at 20% 30%, #fff, transparent),
+      radial-gradient(2px 2px at 40% 70%, #fff, transparent),
+      radial-gradient(1px 1px at 60% 20%, #fff, transparent),
+      radial-gradient(2px 2px at 80% 50%, #fff, transparent),
+      radial-gradient(1px 1px at 10% 80%, #fff, transparent);
+    background-size: 300px 300px;
+    animation: snow 20s linear infinite;
   }
-  .sidebar button {
-    background: #a855f7;
-    border: none;
-    color: #fff;
-    padding: 10px;
-    border-radius: 10px;
-    cursor: pointer;
-    font-weight: bold;
+  @keyframes snow { from { background-position: 0 0; } to { background-position: 0 300px; } }
+  .topbar {
+    position: relative; z-index: 2; display: flex; gap: 8px; padding: 10px 12px;
+    overflow-x: auto; white-space: nowrap; background: #0b0713; border-bottom: 1px solid #1a1328;
   }
-  .chat-item {
-    padding: 8px;
-    border-radius: 8px;
-    cursor: pointer;
-    background: #1a1328;
-    font-size: 12px;
-    color: #c7c7d1;
-    transition: 0.2s;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .chip {
+    padding: 8px 14px; border-radius: 20px; background: #1a1328; color: #c7c7d1;
+    font-size: 13px; cursor: pointer; border: 1px solid #2a1f3d;
   }
-  .chat-item:hover { background: #2a1f3d; color: #fff; }
-  .main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 12px;
-    overflow: hidden;
-    min-width: 0;
-  }
-  .header {
-    width: 100%;
-    max-width: 700px;
-    display: flex;
-    align-items: center;
-    margin-bottom: 6px;
-  }
-  .menu-btn {
-    display: none;
-    background: #1a1328;
-    border: 1px solid #2a1f3d;
-    color: #fff;
-    padding: 8px 12px;
-    border-radius: 10px;
-    font-size: 18px;
-    cursor: pointer;
-  }
-  .top-bar {
-    width: 100%;
-    max-width: 700px;
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 8px;
-    flex-wrap: wrap;
-  }
-  select {
-    background: #1a1328;
-    color: #c7c7d1;
-    border: 1px solid #2a1f3d;
-    border-radius: 10px;
-    padding: 6px 10px;
-    font-size: 12px;
-    cursor: pointer;
-    flex: 1;
-    min-width: 140px;
-  }
-  .sphere {
-    width: 44px; height: 44px; border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #c084fc, #6366f1, #1e1b4b);
-    box-shadow: 0 0 40px #a855f7;
-    animation: float 4s ease-in-out infinite;
-    margin: 0 auto 4px;
-  }
-  @keyframes float {
-    0%,100% { transform: translateY(0); }
-    50% { transform: translateY(-6px); }
-  }
-  h1 { font-size: 17px; text-align: center; margin-bottom: 2px; }
-  .device { font-size: 11px; color: #8b8b9e; margin-bottom: 6px; text-align:center; }
-  .chat {
-    width: 100%; max-width: 700px;
-    flex: 1;
-    overflow-y: auto;
-    display: flex; flex-direction: column; gap: 8px;
-    padding: 6px;
-    min-height: 0;
-  }
-  .msg { padding: 9px 12px; border-radius: 14px; max-width: 92%; font-size: 14px; line-height: 1.4; word-wrap: break-word; }
-  .user { align-self: flex-end; background: #a855f7; }
-  .ai { align-self: flex-start; background: #1e1530; white-space: pre-wrap; }
+  .chip.active { background: #a855f7; color: #fff; border-color: #a855f7; }
+  .content { position: relative; z-index: 1; flex: 1; overflow-y: auto; padding: 16px; }
+  h1 { font-size: 24px; text-align: center; margin-bottom: 4px; }
+  .sub { text-align: center; color: #8b8b9e; font-size: 13px; margin-bottom: 16px; }
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; max-width: 500px; margin: 0 auto; }
+  .tile { background: #141021; border: 1px solid #2a1f3d; border-radius: 16px; padding: 14px; cursor: pointer; transition: 0.2s; }
+  .tile:hover { background: #1e1530; border-color: #a855f7; }
+  .tile h3 { font-size: 15px; margin-bottom: 4px; }
+  .tile p { font-size: 11px; color: #8b8b9e; }
+  .tile.active { border-color: #a855f7; background: #1e1530; }
+  .chat { width: 100%; max-width: 700px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+  .msg { padding: 9px 12px; border-radius: 14px; max-width: 92%; font-size: 14px; line-height: 1.4; word-wrap: break-word; white-space: pre-wrap; }
+  .user { align-self: flex-end; background: #a855f7; color:#fff; }
+  .ai { align-self: flex-start; background: #1e1530; }
   .meta { font-size: 10px; color: #8b8b9e; margin-top: 6px; }
-  .input-box {
-    width: 100%; max-width: 700px;
-    display: flex; gap: 6px;
-    position: sticky;
-    bottom: 0;
-    background: #0b0713;
-    padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
-    margin-top: 4px;
+  .bottom {
+    position: relative; z-index: 2; padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    background: #0b0713; border-top: 1px solid #1a1328;
   }
-  input[type="text"] {
-    flex: 1;
-    padding: 12px;
-    border-radius: 12px;
-    border: none;
-    background: #1a1328;
-    color: #fff;
-    font-size: 14px;
-    outline: none;
-    min-width: 0;
-  }
-  button.send {
-    background: #a855f7;
-    border: none;
-    color: #fff;
-    padding: 0 14px;
-    border-radius: 12px;
-    font-size: 18px;
-    cursor: pointer;
-  }
-  .attach {
-    background: #1a1328;
-    border: 1px solid #2a1f3d;
-    color: #fff;
-    padding: 10px;
-    border-radius: 12px;
-    cursor: pointer;
-    font-size: 16px;
-  }
+  .input-row { display: flex; gap: 6px; }
+  input[type="text"] { flex: 1; padding: 12px; border-radius: 12px; border: none; background: #1a1328; color: #fff; font-size: 14px; outline: none; min-width: 0; }
+  .send { background: #a855f7; border: none; color: #fff; padding: 0 14px; border-radius: 12px; font-size: 18px; cursor: pointer; }
+  .attach { background: #1a1328; border: 1px solid #2a1f3d; color: #fff; padding: 10px; border-radius: 12px; cursor: pointer; font-size: 16px; }
   #preview { max-width: 100px; border-radius: 10px; margin-top: 6px; display:none; }
 
-  /* --- Адаптация под телефон --- */
-  @media (max-width: 700px) {
-    .sidebar {
-      position: fixed;
-      top: 0; left: 0; bottom: 0;
-      transform: translateX(-100%);
-      box-shadow: 4px 0 30px rgba(0,0,0,0.6);
-    }
-    .sidebar.open {
-      transform: translateX(0);
-    }
-    .menu-btn {
-      display: block;
-    }
-    .chat { padding: 4px; }
-    .msg { font-size: 13px; max-width: 95%; }
+  #auth {
+    position: fixed; inset: 0; background: #0b0713; z-index: 100;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px;
   }
+  #auth input { width: 280px; padding: 12px; border-radius: 12px; border: none; background: #1a1328; color: #fff; }
+  #auth button { width: 280px; padding: 12px; border-radius: 12px; border: none; background: #a855f7; color: #fff; font-weight: bold; cursor: pointer; }
+  .auth-link { color: #a855f7; cursor: pointer; font-size: 13px; }
+  .eye { background: #1a1328; border: 1px solid #2a1f3d; color: #fff; padding: 10px; border-radius: 10px; cursor: pointer; }
+  .hidden { display: none !important; }
+  .list-item { background: #141021; border: 1px solid #2a1f3d; border-radius: 12px; padding: 12px; margin-bottom: 8px; cursor: pointer; font-size: 14px; }
+  .list-item.active { border-color: #a855f7; background: #1e1530; }
+
+  /* --- Светлая тема --- */
+  body.light { background: #f5f5f7; color: #111; }
+  body.light .topbar { background: #fff; border-bottom: 1px solid #ddd; }
+  body.light .chip { background: #e8e8ef; color: #333; border-color: #ccc; }
+  body.light .chip.active { background: #a855f7; color: #fff; border-color: #a855f7; }
+  body.light .sub { color: #666; }
+  body.light .tile, body.light .list-item { background: #fff; color: #111; border-color: #ddd; }
+  body.light .tile:hover, body.light .list-item:hover { background: #f0f0f5; border-color: #a855f7; }
+  body.light .ai { background: #fff; color: #111; border: 1px solid #ddd; }
+  body.light .bottom { background: #fff; border-top: 1px solid #ddd; }
+  body.light input[type="text"] { background: #fff; color: #111; border: 1px solid #ccc; }
+  body.light select { background: #fff; color: #111; border-color: #ccc; }
+  body.light .attach { background: #fff; color: #111; border-color: #ccc; }
+  body.light #auth { background: #f5f5f7; color: #111; }
+  body.light #auth input { background: #fff; color: #111; border: 1px solid #ccc; }
+  body.light .snow { opacity: 0.1; }
 </style>
 </head>
 <body>
+  <div class="snow"></div>
 
-  <div class="sidebar" id="sidebar">
-    <button onclick="newChat()">+ Новый чат</button>
-    <div id="chatList"></div>
+  <!-- Вход -->
+  <div id="auth">
+    <h2>Omni AI</h2>
+    <input id="authEmail" type="email" placeholder="Email">
+    <div style="display:flex; gap:8px; width:280px;">
+      <input id="authPass" type="password" placeholder="Пароль" style="flex:1;">
+      <button class="eye" onclick="togglePass()" type="button">👁</button>
+    </div>
+    <button onclick="doLogin()">Войти</button>
+    <button onclick="doRegister()" style="background:#6366f1;">Регистрация</button>
+    <div class="auth-link" onclick="toggleAuth()">Нет аккаунта? Зарегистрироваться</div>
   </div>
 
-  <div class="main" id="mainArea">
-    <div class="header">
-      <button class="menu-btn" onclick="toggleSidebar(event)">☰</button>
+  <!-- Верхняя панель -->
+  <div class="topbar">
+    <div class="chip active" onclick="showTab('home', this)">🏠 Главная</div>
+    <div class="chip" onclick="showTab('chat', this)">💬 Чат</div>
+    <div class="chip" onclick="showTab('prof', this)">🎓 Профессии</div>
+    <div class="chip" onclick="showTab('models', this)">🤖 Модели</div>
+    <div class="chip" onclick="showTab('draw', this)">📐 Чертёж</div>
+    <div class="chip" onclick="showTab('settings', this)">⚙ Настройки</div>
+  </div>
+
+  <!-- Контент -->
+  <div class="content" id="content">
+    <div id="tab-home">
+      <h1>Добро пожаловать в Omni AI</h1>
+      <div class="sub">все нейросети в одном окне</div>
+      <div class="tiles">
+        <div class="tile" onclick="showTab('chat', document.querySelectorAll('.chip')[1])"><h3>💬 Чат с ИИ</h3><p>Обычный чат</p></div>
+        <div class="tile" onclick="showTab('prof', document.querySelectorAll('.chip')[2])"><h3>🎓 Профессии</h3><p>Репетитор, психолог, логопед</p></div>
+        <div class="tile" onclick="showTab('models', document.querySelectorAll('.chip')[3])"><h3>🤖 Модели</h3><p>Выбор нейросети</p></div>
+        <div class="tile" onclick="showTab('draw', document.querySelectorAll('.chip')[4])"><h3>📐 Чертёж</h3><p>Генерация чертежей</p></div>
+      </div>
     </div>
 
-    <div class="top-bar">
-      <select id="mode">
-        <option value="eco">Эко (DeepSeek / фото → Gemini)</option>
-        <option value="normal">Обычный (3 ИИ + судья)</option>
-      </select>
-      <select id="reason">
-        <option value="normal">Обычный ответ</option>
-        <option value="reason">Рассуждение</option>
-      </select>
+    <div id="tab-chat" class="hidden">
+      <div class="chat" id="chat"></div>
     </div>
 
-    <div class="sphere"></div>
-    <h1>Omni AI</h1>
-    <div class="device" id="device"></div>
+    <div id="tab-prof" class="hidden">
+      <h1>🎓 Профессии</h1>
+      <div class="sub">Выбери роль — и откроется чат с ней</div>
+      <div class="tiles">
+        <div class="tile" onclick="setProf('Репетитор')"><h3>📚 Репетитор</h3><p>Школьные темы</p></div>
+        <div class="tile" onclick="setProf('Психолог')"><h3>🧠 Психолог</h3><p>Поддержка</p></div>
+        <div class="tile" onclick="setProf('Логопед')"><h3>🗣 Логопед</h3><p>Речь и упражнения</p></div>
+        <div class="tile" onclick="setProf('Учитель')"><h3>🏫 Учитель</h3><p>По программе</p></div>
+        <div class="tile" onclick="setProf('Проверь меня')"><h3>✅ Проверь меня</h3><p>Викторина</p></div>
+      </div>
+    </div>
 
-    <div class="chat" id="chat"></div>
+    <div id="tab-models" class="hidden">
+      <h1>🤖 Модели</h1>
+      <div class="sub">Выбери модель — она будет использоваться в чате</div>
+      <div style="max-width:400px; margin:0 auto;" id="modelList"></div>
+    </div>
 
-    <div class="input-box">
+    <div id="tab-draw" class="hidden">
+      <h1>📐 Чертёж</h1>
+      <div class="sub">Напиши «начерти чертёж …» в чате — ИИ вернёт SVG.</div>
+    </div>
+
+    <div id="tab-settings" class="hidden">
+      <h1>⚙ Настройки</h1>
+      <div style="max-width:400px; margin:0 auto; display:flex; flex-direction:column; gap:10px;">
+        <button class="list-item" onclick="toggleTheme()">🌗 Сменить тему</button>
+        <button class="list-item" onclick="exportChat()">💾 Скачать чат (.txt)</button>
+        <button class="list-item" onclick="doLogout()">🚪 Выйти</button>
+        <div class="sub">Рассуждение — 3 уровня (в чате внизу)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Нижняя панель (только чат) -->
+  <div class="bottom" id="bottomBar">
+    <div class="input-row">
       <label class="attach" for="file">📎</label>
       <input type="file" id="file" accept="image/*" style="display:none">
-      <input type="text" id="input" placeholder="Ask anything...">
+      <input type="text" id="input" placeholder="Спроси что угодно...">
       <button class="send" onclick="send()">↑</button>
+    </div>
+    <div style="display:flex; gap:6px; margin-top:6px;">
+      <select id="reason" style="flex:1; background:#1a1328; color:#c7c7d1; border:1px solid #2a1f3d; border-radius:10px; padding:6px 8px; font-size:12px;">
+        <option value="basic">🧠 Базовое</option>
+        <option value="medium">🧠 Среднее</option>
+        <option value="hard">🧠 Сложное</option>
+      </select>
+      <div id="currentModelLabel" style="flex:1; font-size:12px; color:#8b8b9e; padding:6px 8px; border:1px solid #2a1f3d; border-radius:10px;">Модель: DeepSeek</div>
     </div>
     <img id="preview">
   </div>
 
 <script>
-  const deviceEl = document.getElementById('device');
-  const ua = navigator.userAgent;
-  let deviceLabel = '🌐 Браузер';
-  if (/Android/i.test(ua)) deviceLabel = '📱 Android';
-  else if (/iPhone|iPad|iPod/i.test(ua)) deviceLabel = '📱 iOS';
-  else if (/Windows/i.test(ua)) deviceLabel = '💻 Windows';
-
+  const API = '';
+  const MODELS = [
+    'deepseek-v4.1-flash','claude-sonnet-5-5','qwen-3.8-max','gemini-flash-3.8',
+    'gpt-6.1-sol','claude-opus-5-5','deepseek-v4-pro','minimax-m3','glm-5.3','grok-4.6'
+  ];
+  let token = localStorage.getItem('omni_token') || null;
   let currentChat = null;
   let imageBase64 = null;
+  let currentModel = localStorage.getItem('omni_model') || MODELS[0];
+  let currentProf = localStorage.getItem('omni_prof') || '';
 
-  function toggleSidebar(e) {
-    if (e) e.stopPropagation();
-    document.getElementById('sidebar').classList.toggle('open');
+  function togglePass() {
+    const el = document.getElementById('authPass');
+    el.type = el.type === 'password' ? 'text' : 'password';
   }
-
-  // Закрытие меню при клике по основной области (справа от меню)
-  document.getElementById('mainArea').addEventListener('click', (e) => {
-    const sidebar = document.getElementById('sidebar');
-    if (sidebar.classList.contains('open')) {
-      sidebar.classList.remove('open');
-    }
-  });
-
-  async function loadBalance() {
-    try {
-      const res = await fetch('/balance');
-      const data = await res.json();
-      deviceEl.textContent = deviceLabel + ' | Осталось: ' + data.remaining + ' токенов';
-    } catch (e) {}
+  function toggleAuth() { document.getElementById('auth').style.display = 'flex'; }
+  function showTab(name, el) {
+    document.querySelectorAll('.content > div').forEach(d => d.classList.add('hidden'));
+    document.getElementById('tab-' + name).classList.remove('hidden');
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    if (el) el.classList.add('active');
+    document.getElementById('bottomBar').style.display = (name === 'chat') ? 'block' : 'none';
   }
-
-  async function loadChats() {
-    const res = await fetch('/chats');
-    const chats = await res.json();
-    const list = document.getElementById('chatList');
+  function setProf(p) {
+    currentProf = p;
+    localStorage.setItem('omni_prof', p);
+    showTab('chat', document.querySelectorAll('.chip')[1]);
+  }
+  function setModel(m) {
+    currentModel = m;
+    localStorage.setItem('omni_model', m);
+    document.getElementById('currentModelLabel').textContent = 'Модель: ' + m;
+    renderModels();
+    showTab('chat', document.querySelectorAll('.chip')[1]);
+  }
+  function renderModels() {
+    const list = document.getElementById('modelList');
     list.innerHTML = '';
-    chats.forEach(c => {
+    MODELS.forEach(m => {
       const div = document.createElement('div');
-      div.className = 'chat-item';
-      div.textContent = c.title || ('Чат ' + c.id);
-      div.onclick = (ev) => {
-        ev.stopPropagation();
-        loadChat(c.id);
-        document.getElementById('sidebar').classList.remove('open');
-      };
+      div.className = 'list-item' + (m === currentModel ? ' active' : '');
+      div.textContent = m;
+      div.onclick = () => setModel(m);
       list.appendChild(div);
     });
-    if (chats.length && !currentChat) loadChat(chats[0].id);
+  }
+  function toggleTheme() {
+    document.body.classList.toggle('light');
+    localStorage.setItem('omni_theme', document.body.classList.contains('light') ? 'light' : 'dark');
   }
 
+  async function authReq(url, body) {
+    const res = await fetch(API + url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    return res.json();
+  }
+  async function doLogin() {
+    const data = await authReq('/login', {email: authEmail.value, password: authPass.value});
+    if (data.token) { token = data.token; localStorage.setItem('omni_token', token); document.getElementById('auth').style.display='none'; loadChats(); }
+    else alert(data.error || 'Ошибка');
+  }
+  async function doRegister() {
+    const data = await authReq('/register', {email: authEmail.value, password: authPass.value});
+    if (data.token) { token = data.token; localStorage.setItem('omni_token', token); document.getElementById('auth').style.display='none'; loadChats(); }
+    else alert(data.error || 'Ошибка');
+  }
+  function doLogout() { localStorage.removeItem('omni_token'); token=null; document.getElementById('auth').style.display='flex'; }
+
+  async function loadChats() {
+    if (!token) return;
+    const res = await fetch(API + '/chats', {headers:{'Authorization':'Bearer '+token}});
+    const chats = await res.json();
+    if (chats.length && !currentChat) loadChat(chats[0].id);
+  }
   async function loadChat(id) {
     currentChat = id;
-    const res = await fetch('/chats/' + id);
+    const res = await fetch(API + '/chats/' + id);
     const msgs = await res.json();
     const chat = document.getElementById('chat');
     chat.innerHTML = '';
@@ -284,84 +269,53 @@
       div.textContent = m.content;
       chat.appendChild(div);
     });
-    chat.scrollTop = chat.scrollHeight;
   }
-
-  async function newChat() {
-    const res = await fetch('/chats', { method: 'POST' });
-    const data = await res.json();
-    await loadChats();
-    loadChat(data.id);
-    document.getElementById('sidebar').classList.remove('open');
-  }
-
   document.getElementById('file').addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+    const file = e.target.files[0]; if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
-      imageBase64 = reader.result.split(',')[1];
-      const preview = document.getElementById('preview');
-      preview.src = reader.result;
-      preview.style.display = 'block';
-    };
+    reader.onload = () => { imageBase64 = reader.result.split(',')[1]; const p = document.getElementById('preview'); p.src = reader.result; p.style.display='block'; };
     reader.readAsDataURL(file);
   });
-
-  async function send() {
-    const input = document.getElementById('input');
+  function exportChat() {
     const chat = document.getElementById('chat');
-    const text = input.value.trim();
+    let text = ''; chat.querySelectorAll('.msg').forEach(m => text += m.textContent + '\n\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type:'text/plain'})); a.download='omni_chat.txt'; a.click();
+  }
+  async function send() {
+    if (!token) { toggleAuth(); return; }
+    const text = document.getElementById('input').value.trim();
     if (!text && !imageBase64) return;
-    input.value = '';
-
-    const userMsg = document.createElement('div');
-    userMsg.className = 'msg user';
-    userMsg.textContent = text || '[Фото]';
-    chat.appendChild(userMsg);
-
-    const aiMsg = document.createElement('div');
-    aiMsg.className = 'msg ai';
-    aiMsg.textContent = '⏳ Думаю...';
-    chat.appendChild(aiMsg);
-    chat.scrollTop = chat.scrollHeight;
-
+    document.getElementById('input').value = '';
+    const chat = document.getElementById('chat');
+    const u = document.createElement('div'); u.className='msg user'; u.textContent = text || '[Фото]'; chat.appendChild(u);
+    const a = document.createElement('div'); a.className='msg ai'; a.textContent='⏳ Думаю...'; chat.appendChild(a);
     try {
-      const res = await fetch('/chat', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+      const res = await fetch(API + '/chat', {
+        method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
         body: JSON.stringify({
           message: text,
-          mode: document.getElementById('mode').value,
+          model: currentModel,
           reason: document.getElementById('reason').value,
+          role: currentProf || 'Обычный чат',
           image: imageBase64,
           chat_id: currentChat
         })
       });
       const data = await res.json();
-      aiMsg.textContent = data.reply;
-      const meta = document.createElement('div');
-      meta.className = 'meta';
-      if (data.remaining !== undefined) {
-        meta.textContent = `≈ ${data.tokens} токенов ≈ $${data.cost} | Осталось: ${data.remaining} токенов`;
-      }
-      aiMsg.appendChild(meta);
-      loadBalance();
-      loadChats();
-    } catch (e) {
-      aiMsg.textContent = 'Ошибка: сервер не отвечает.';
-    }
-    imageBase64 = null;
-    document.getElementById('preview').style.display = 'none';
-    chat.scrollTop = chat.scrollHeight;
+      a.textContent = data.reply;
+      const m = document.createElement('div'); m.className='meta';
+      if (data.remaining !== undefined) m.textContent = `≈ ${data.tokens} токенов ≈ $${data.cost} | Осталось: ${data.remaining}`;
+      a.appendChild(m);
+    } catch (e) { a.textContent = 'Ошибка сервера'; }
+    imageBase64 = null; document.getElementById('preview').style.display='none';
   }
+  document.getElementById('input').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
 
-  document.getElementById('input').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') send();
-  });
-
-  loadChats();
-  loadBalance();
+  if (localStorage.getItem('omni_theme') === 'light') document.body.classList.add('light');
+  renderModels();
+  document.getElementById('currentModelLabel').textContent = 'Модель: ' + currentModel;
+  if (!token) document.getElementById('auth').style.display = 'flex';
+  else { document.getElementById('auth').style.display = 'none'; loadChats(); }
 </script>
 </body>
 </html>

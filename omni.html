@@ -64,21 +64,11 @@
   #auth input { width: 280px; padding: 12px; border-radius: 12px; border: none; background: #1a1328; color: #fff; }
   #auth button { width: 280px; padding: 12px; border-radius: 12px; border: none; background: #a855f7; color: #fff; font-weight: bold; cursor: pointer; }
   .auth-link { color: #a855f7; cursor: pointer; font-size: 13px; }
-  .eye {
-  background: #1a1328;
-  border: 1px solid #2a1f3d;
-  color: #fff;
-  padding: 10px;
-  border-radius: 10px;
-  cursor: pointer;
-  width: 44px;
-  flex: 0 0 44px;
-  }
+  .eye { background: #1a1328; border: 1px solid #2a1f3d; color: #fff; padding: 10px; border-radius: 10px; cursor: pointer; width: 44px; flex: 0 0 44px; }
   .hidden { display: none !important; }
   .list-item { background: #141021; border: 1px solid #2a1f3d; border-radius: 12px; padding: 12px; margin-bottom: 8px; cursor: pointer; font-size: 14px; }
   .list-item.active { border-color: #a855f7; background: #1e1530; }
 
-  /* --- Светлая тема --- */
   body.light { background: #f5f5f7; color: #111; }
   body.light .topbar { background: #fff; border-bottom: 1px solid #ddd; }
   body.light .chip { background: #e8e8ef; color: #333; border-color: #ccc; }
@@ -99,12 +89,11 @@
 <body>
   <div class="snow"></div>
 
-  <!-- Вход -->
   <div id="auth">
     <h2>Omni AI</h2>
     <input id="authEmail" type="email" placeholder="Email">
     <div style="display:flex; gap:8px; width:280px;">
-      <input id="authPass" type="password" placeholder="Пароль" style="flex:1;">
+      <input id="authPass" type="password" placeholder="Пароль" style="flex:1; min-width:0;">
       <button class="eye" onclick="togglePass()" type="button">👁</button>
     </div>
     <button onclick="doLogin()">Войти</button>
@@ -112,7 +101,6 @@
     <div class="auth-link" onclick="toggleAuth()">Нет аккаунта? Зарегистрироваться</div>
   </div>
 
-  <!-- Верхняя панель -->
   <div class="topbar">
     <div class="chip active" onclick="showTab('home', this)">🏠 Главная</div>
     <div class="chip" onclick="showTab('chat', this)">💬 Чат</div>
@@ -122,7 +110,6 @@
     <div class="chip" onclick="showTab('settings', this)">⚙ Настройки</div>
   </div>
 
-  <!-- Контент -->
   <div class="content" id="content">
     <div id="tab-home">
       <h1>Добро пожаловать в Omni AI</h1>
@@ -168,12 +155,13 @@
         <button class="list-item" onclick="toggleTheme()">🌗 Сменить тему</button>
         <button class="list-item" onclick="exportChat()">💾 Скачать чат (.txt)</button>
         <button class="list-item" onclick="doLogout()">🚪 Выйти</button>
-        <div class="sub">Рассуждение — 3 уровня (в чате внизу)</div>
+        <div class="sub">Промокод (бесплатные токены):</div>
+        <input id="promoInput" type="text" placeholder="Введи промокод" style="padding:10px; border-radius:10px; border:none; background:#1a1328; color:#fff;">
+        <button class="list-item" onclick="applyPromo()">🎁 Активировать промокод</button>
       </div>
     </div>
   </div>
 
-  <!-- Нижняя панель (только чат) -->
   <div class="bottom" id="bottomBar">
     <div class="input-row">
       <label class="attach" for="file">📎</label>
@@ -204,10 +192,7 @@
   let currentModel = localStorage.getItem('omni_model') || MODELS[0];
   let currentProf = localStorage.getItem('omni_prof') || '';
 
-  function togglePass() {
-    const el = document.getElementById('authPass');
-    el.type = el.type === 'password' ? 'text' : 'password';
-  }
+  function togglePass() { const el = document.getElementById('authPass'); el.type = el.type === 'password' ? 'text' : 'password'; }
   function toggleAuth() { document.getElementById('auth').style.display = 'flex'; }
   function showTab(name, el) {
     document.querySelectorAll('.content > div').forEach(d => d.classList.add('hidden'));
@@ -216,21 +201,15 @@
     if (el) el.classList.add('active');
     document.getElementById('bottomBar').style.display = (name === 'chat') ? 'block' : 'none';
   }
-  function setProf(p) {
-    currentProf = p;
-    localStorage.setItem('omni_prof', p);
-    showTab('chat', document.querySelectorAll('.chip')[1]);
-  }
+  function setProf(p) { currentProf = p; localStorage.setItem('omni_prof', p); showTab('chat', document.querySelectorAll('.chip')[1]); }
   function setModel(m) {
-    currentModel = m;
-    localStorage.setItem('omni_model', m);
+    currentModel = m; localStorage.setItem('omni_model', m);
     document.getElementById('currentModelLabel').textContent = 'Модель: ' + m;
     renderModels();
     showTab('chat', document.querySelectorAll('.chip')[1]);
   }
   function renderModels() {
-    const list = document.getElementById('modelList');
-    list.innerHTML = '';
+    const list = document.getElementById('modelList'); list.innerHTML = '';
     MODELS.forEach(m => {
       const div = document.createElement('div');
       div.className = 'list-item' + (m === currentModel ? ' active' : '');
@@ -239,10 +218,7 @@
       list.appendChild(div);
     });
   }
-  function toggleTheme() {
-    document.body.classList.toggle('light');
-    localStorage.setItem('omni_theme', document.body.classList.contains('light') ? 'light' : 'dark');
-  }
+  function toggleTheme() { document.body.classList.toggle('light'); localStorage.setItem('omni_theme', document.body.classList.contains('light') ? 'light' : 'dark'); }
 
   async function authReq(url, body) {
     const res = await fetch(API + url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
@@ -290,6 +266,15 @@
     let text = ''; chat.querySelectorAll('.msg').forEach(m => text += m.textContent + '\n\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type:'text/plain'})); a.download='omni_chat.txt'; a.click();
   }
+  async function applyPromo() {
+    const code = document.getElementById('promoInput').value.trim();
+    const res = await fetch(API + '/promo', {
+      method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+      body: JSON.stringify({code})
+    });
+    const data = await res.json();
+    alert(data.ok ? 'Бонус: +' + data.bonus + ' токенов' : (data.error || 'Ошибка'));
+  }
   async function send() {
     if (!token) { toggleAuth(); return; }
     const text = document.getElementById('input').value.trim();
@@ -302,16 +287,19 @@
       const res = await fetch(API + '/chat', {
         method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
         body: JSON.stringify({
-          message: text,
-          model: currentModel,
+          message: text, model: currentModel,
           reason: document.getElementById('reason').value,
           role: currentProf || 'Обычный чат',
-          image: imageBase64,
-          chat_id: currentChat
+          image: imageBase64, chat_id: currentChat
         })
       });
       const data = await res.json();
-      a.textContent = data.reply;
+      if (data.reply && data.reply.startsWith('[Чертёж]')) {
+        const svgCode = data.reply.replace('[Чертёж]', '').trim();
+        a.innerHTML = '<div style="background:#fff; padding:8px; border-radius:10px;">' + svgCode + '</div>';
+      } else {
+        a.textContent = data.reply;
+      }
       const m = document.createElement('div'); m.className='meta';
       if (data.remaining !== undefined) m.textContent = `≈ ${data.tokens} токенов ≈ $${data.cost} | Осталось: ${data.remaining}`;
       a.appendChild(m);

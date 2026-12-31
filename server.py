@@ -10,7 +10,7 @@ import hashlib
 app = Flask(__name__)
 CORS(app)
 
-API_KEY = "sk-hub-B37PxEzBjy9GK43EWd7smExnQrFDFkfS"
+API_KEY = os.environ.get("API_KEY", "sk-hub-B37PxEzBjy9GK43EWd7smExnQrFDFkfS")
 BASE_URL = "https://api.claudehub.fun"
 
 MODEL_ECO_TEXT = "deepseek-v4.1-flash"
@@ -21,6 +21,7 @@ PROFILE_FILE = "profile.json"
 CHATS_FILE = "chats.json"
 USAGE_FILE = "usage.json"
 USERS_FILE = "users.json"
+PROMO_FILE = "promos.json"
 
 PRICES = {
     "deepseek-v4.1-flash": (0.01, 0.01),
@@ -194,6 +195,27 @@ def balance():
         "spent": usage.get("spent", 0)
     })
 
+# ===== ПРОМОКОДЫ =====
+@app.route("/promo", methods=["POST"])
+def promo():
+    token = request.headers.get("Authorization", "").replace("Bearer ", "")
+    email, u = find_user_by_token(token)
+    if not u:
+        return jsonify({"error": "Не авторизован"}), 401
+    code = request.json.get("code", "").strip().upper()
+    promos = load_json(PROMO_FILE, {})
+    if code not in promos:
+        return jsonify({"error": "Промокод не найден"}), 400
+    if email in promos[code].get("used_by", []):
+        return jsonify({"error": "Вы уже использовали этот код"}), 400
+    bonus = promos[code].get("bonus", 100000)
+    users = load_json(USERS_FILE, {})
+    users[email]["usage"]["used_tokens"] = max(0, users[email]["usage"].get("used_tokens", 0) - bonus)
+    promos[code].setdefault("used_by", []).append(email)
+    save_json(USERS_FILE, users)
+    save_json(PROMO_FILE, promos)
+    return jsonify({"ok": True, "bonus": bonus})
+
 @app.route("/chat", methods=["POST"])
 def chat():
     token = request.headers.get("Authorization", "").replace("Bearer ", "")
@@ -203,12 +225,15 @@ def chat():
 
     data = request.json
     message = data.get("message", "")
-    reason = data.get("reason", "normal")
+    reason = data.get("reason", "basic")
     image = data.get("image")
     cid = data.get("chat_id") or "default"
     mode = data.get("mode", "eco")
+    model = data.get("model") or MODEL_ECO_TEXT
+    role = data.get("role", "Обычный чат")
 
-    if get_remaining() <= 0:
+    usage_u = u.get("usage", {"used_tokens": 0, "spent": 0})
+    if FREE_LIMIT - usage_u.get("used_tokens", 0) <= 0:
         return jsonify({"reply": "Бесплатные 50 000 токенов закончились."})
 
     chats = load_json(CHATS_FILE, {})
@@ -219,6 +244,10 @@ def chat():
 
     profile = load_json(PROFILE_FILE, {})
     sys_text = profile_text(profile)
+
+    if role and role != "Обычный чат":
+        sys_text += f"\n\nТы — {role}. Отвечай в соответствующем стиле."
+
     if reason == "basic":
         sys_text += "\n\nОтвечай кратко и по делу."
     elif reason == "medium":
@@ -226,20 +255,28 @@ def chat():
     elif reason == "hard":
         sys_text += "\n\nПеред ответом подробно рассуждай по шагам, покажи ход мыслей, затем дай итоговый ответ."
 
-    # Чертёж
+    # ===== ЧЕРТЁЖ =====
     if "чертёж" in message.lower() or "начерти" in message.lower():
-        draw_prompt = f"""Ты — генератор чертежей. Опиши чертёж в виде SVG: прямоугольник с размерами.
+        draw_prompt = f"""Ты — генератор чертежей. Верни ТОЛЬКО SVG-код (без markdown, без пояснений).
 Пользователь: {message}
-Верни ТОЛЬКО SVG-код (без markdown), размер 400x300, линии чёрные на белом."""
+Нарисуй простой чертёж: прямоугольник с размерами (ширина/высота), линии чёрные на белом фоне, размер 400x300.
+Формат: <svg width="400" height="300" xmlns="http://www.w3.org/2000/svg"> ... </svg>"""
         svg, err, tokens = call_model(MODEL_NORMAL, [{"role": "user", "content": draw_prompt}])
         if err:
             return jsonify({"reply": f"Ошибка чертежа: {err}"})
-        usage = update_usage(tokens, calc_cost(MODEL_NORMAL, tokens))
+        cost = calc_cost(MODEL_NORMAL, tokens)
+        usage = update_usage(tokens, cost)
         chats[cid].append({"role": "user", "content": message})
-        chats[cid].append({"role": "assistant", "content": "[Чертёж] " + svg})
+        chats[cid].append({"role": "assistant", "content": "[Чертёж]\n" + svg})
         save_json(CHATS_FILE, chats)
-        return jsonify({"reply": "[Чертёж]\n" + svg, "tokens": tokens, "cost": calc_cost(MODEL_NORMAL, tokens), "remaining": FREE_LIMIT - usage["used_tokens"]})
+        return jsonify({
+            "reply": "[Чертёж]\n" + svg,
+            "tokens": tokens,
+            "cost": cost,
+            "remaining": FREE_LIMIT - usage["used_tokens"]
+        })
 
+    # ===== ФОТО =====
     if image:
         vision_messages = [{
             "role": "user",
@@ -258,20 +295,20 @@ def chat():
         save_json(CHATS_FILE, chats)
         return jsonify({"reply": content, "tokens": tokens, "cost": cost, "remaining": FREE_LIMIT - usage["used_tokens"]})
 
-        if mode == "eco":
-            model = data.get("model") or MODEL_ECO_TEXT
-            messages = [{"role": "user", "content": (sys_text + "\n" + message).strip()}]
-            content, err, tokens = call_model(model, messages)
+    # ===== ЭКО =====
+    if mode == "eco":
+        messages = [{"role": "user", "content": (sys_text + "\n" + message).strip()}]
+        content, err, tokens = call_model(model, messages)
         if err:
             return jsonify({"reply": f"Ошибка: {err}"})
-        cost = calc_cost(MODEL_ECO_TEXT, tokens)
+        cost = calc_cost(model, tokens)
         usage = update_usage(tokens, cost)
         chats[cid].append({"role": "user", "content": message})
         chats[cid].append({"role": "assistant", "content": content})
         save_json(CHATS_FILE, chats)
         return jsonify({"reply": content, "tokens": tokens, "cost": cost, "remaining": FREE_LIMIT - usage["used_tokens"]})
 
-    # Обычный — параллельно, с таймаутом и объединением
+    # ===== ОБЫЧНЫЙ (3 ИИ + объединение) =====
     model_list = ["claude-sonnet-5-5", "deepseek-v4.1-flash", "qwen-3.8-max"]
     results = {}
 
